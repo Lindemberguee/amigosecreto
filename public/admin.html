@@ -90,6 +90,8 @@
   .codebox small { display:block; font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
   .code { font-variant-numeric:tabular-nums; font-size:2.4rem; font-weight:700; letter-spacing:.3em; line-height:1; }
   .code.none { font-size:1rem; font-weight:400; letter-spacing:0; color:var(--muted); }
+  .rm { display:inline-block; margin-top:16px; color:var(--danger); font-size:.88rem; }
+  .rm:hover { color:var(--danger); text-decoration-thickness:2px; }
   .actions { display:flex; gap:10px; flex-wrap:wrap; }
 
   /* Pendentes */
@@ -180,6 +182,7 @@
             <button class="btn small" id="newCode">Gerar novo código</button>
           </div>
         </div>
+        <button class="link rm" id="removeBtn">Remover esta pessoa da lista</button>
       </div>
     </div>
 
@@ -353,6 +356,13 @@ $('newCode').onclick = async () => {
     r.code ? 'O código atual de ' + r.name + ' deixa de funcionar. Você passa o novo para a pessoa em particular.'
            : 'Gera um código para ' + r.name + ' agora. Depois disso ela só entra com esse código.', 'Gerar');
   if (ok) await act({ reset: r.name }, 'Novo código gerado');
+};
+$('removeBtn').onclick = async () => {
+  const r = rows.find((x) => x.name === selected);
+  const ok = await ask('Remover ' + r.name + '?', 'A pessoa sai da lista e o sorteio dos outros continua valendo. Quem tinha tirado ' + r.name + ' passa a ter outro amigo secreto, por isso só funciona se essa pessoa ainda não tiver sorteado.', 'Remover', true);
+  if (!ok) return;
+  const name = r.name; selected = '';
+  if (!(await act({ remove: name }, 'Pessoa removida'))) selected = name;
 };
 $('addBtn').onclick = async () => {
   const name = $('newName').value.trim();

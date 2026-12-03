@@ -17,18 +17,20 @@ const participants = () => readJSON(PARTICIPANTS_FILE, []);
 
 // Estado: { names, assignments: { quem: tirou }, codes: { quem: codigo }, revealed: [quem já sorteou], selfCodes: true }
 // Cada pessoa cria o próprio código no primeiro acesso (codes[nome] só existe depois disso).
+function newState(names) {
+  const state = { names, assignments: makeAssignments(names), codes: {}, revealed: [], selfCodes: true };
+  saveState(state);
+  return state;
+}
+
+// A lista de nomes fica no state.json. O participants.json só é usado para criar o sorteio inicial.
 function loadState() {
-  const names = participants();
   let state = readJSON(STATE_FILE, null);
-  const same = state && state.names.length === names.length &&
-    [...state.names].sort().join('|') === [...names].sort().join('|');
-  if (!same) {
-    state = { names, assignments: makeAssignments(names), codes: {}, revealed: [], selfCodes: true };
-    saveState(state);
-  } else if (!state.selfCodes) {
+  if (!state || !Array.isArray(state.names)) return newState(participants());
+  if (!state.selfCodes) {
     // Migra estado antigo (códigos gerados pelo servidor): mantém só o código de quem já sorteou
     state.codes = state.codes || {};
-    for (const n of names) if (!state.revealed.includes(n)) delete state.codes[n];
+    for (const n of state.names) if (!state.revealed.includes(n)) delete state.codes[n];
     state.selfCodes = true;
     saveState(state);
   }
@@ -119,8 +121,8 @@ http.createServer((req, res) => {
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 1e4) req.destroy(); });
     req.on('end', () => {
-      let password, reset, add, resetAll;
-      try { ({ password, reset, add, resetAll } = JSON.parse(body)); } catch { return send(res, 400, { error: 'Pedido inválido' }); }
+      let password, reset, add, resetAll, remove;
+      try { ({ password, reset, add, resetAll, remove } = JSON.parse(body)); } catch { return send(res, 400, { error: 'Pedido inválido' }); }
       if (Date.now() < adminFails.until) return send(res, 429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
       if (!safeEqual(password || '', adminPassword())) {
         if (++adminFails.n >= MAX_FAILS) { adminFails.n = 0; adminFails.until = Date.now() + LOCK_MS; }
@@ -129,7 +131,8 @@ http.createServer((req, res) => {
       adminFails.n = 0;
       if (resetAll) {
         // Recomeça do zero: novo sorteio, sem códigos, ninguém "já sorteou"
-        try { fs.unlinkSync(STATE_FILE); } catch {}
+        const current = readJSON(STATE_FILE, null);
+        newState(current && current.names ? current.names : participants());
         for (const k of Object.keys(fails)) delete fails[k];
       }
       let s = loadState();
@@ -145,10 +148,24 @@ http.createServer((req, res) => {
         s.assignments[name] = s.assignments[giver];
         s.assignments[giver] = name;
         s.names.push(name);
-        const sorted = [...s.names].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-        fs.writeFileSync(PARTICIPANTS_FILE, JSON.stringify(sorted, null, 2) + '\n');
-        s.names = sorted;
+        s.names.sort((a, b) => a.localeCompare(b, 'pt-BR'));
         saveState(s);
+      }
+      if (remove !== undefined) {
+        if (!s.names.includes(remove)) return send(res, 404, { error: 'Participante não encontrado.' });
+        if (s.names.length <= 2) return send(res, 400, { error: 'É preciso ter pelo menos 2 participantes.' });
+        // Tira a pessoa do ciclo: quem a tirava passa a tirar quem ela tirou.
+        const giver = s.names.find((n) => s.assignments[n] === remove);
+        if (s.revealed.includes(giver)) {
+          return send(res, 400, { error: 'Quem tirou essa pessoa já sorteou e teria o resultado alterado. Use "Recomeçar tudo".' });
+        }
+        s.assignments[giver] = s.assignments[remove];
+        delete s.assignments[remove];
+        delete s.codes[remove];
+        s.revealed = s.revealed.filter((n) => n !== remove);
+        s.names = s.names.filter((n) => n !== remove);
+        saveState(s);
+        delete fails[remove];
       }
       if (reset && s.names.includes(reset)) {
         // Gera um novo código aleatório para quem esqueceu / teve o nome usado por outra pessoa
