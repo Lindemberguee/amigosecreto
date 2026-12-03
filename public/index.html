@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo Secreto</title>
+<style>
+  :root {
+    --paper: #f4f7f2;
+    --ink: #0a2a4d;
+    --muted: #5f7186;
+    --line: #d3dcd0;
+    --accent: #14b10a;
+    --accent-text: #0c8a06;
+    --blue: #0056a7;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink);
+    font-family: var(--sans); -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 56px 24px 80px; }
+
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 20px; margin-bottom: 8px; }
+  .eyebrow { font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-text); font-weight: 700; }
+  h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(2.6rem, 9vw, 3.6rem); line-height: 1; margin: 10px 0 0; letter-spacing: -.02em; }
+  .sub { color: var(--muted); margin: 14px 0 0; }
+
+  .view { animation: in .35s ease both; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+  .hidden { display: none !important; }
+
+  /* Seletor de nome */
+  #list { padding-top: 36px; }
+  #list > label { display: block; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 10px; }
+  .combo { position: relative; }
+  .combo-btn {
+    font: inherit; font-family: var(--serif); font-size: 1.15rem; width: 100%; text-align: left; cursor: pointer;
+    padding: 16px 52px 16px 16px; border: 2px solid var(--ink); background: #fff; color: var(--ink); border-radius: 0;
+    position: relative; transition: box-shadow .15s, transform .15s; box-shadow: 4px 4px 0 var(--line);
+  }
+  .combo-btn:hover { box-shadow: 4px 4px 0 var(--accent); }
+  .combo-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .combo-btn .ph { color: var(--muted); }
+  .combo-btn::after {
+    content: ""; position: absolute; right: 18px; top: 50%; width: 9px; height: 9px; margin-top: -7px;
+    border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(45deg); transition: transform .2s, margin .2s;
+  }
+  .combo.open .combo-btn { box-shadow: 4px 4px 0 var(--accent); }
+  .combo.open .combo-btn::after { transform: rotate(225deg); margin-top: -2px; }
+
+  .combo-pop {
+    position: absolute; z-index: 10; left: 0; right: 0; top: calc(100% + 8px); background: #fff;
+    border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); animation: pop .16s ease both;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(-6px); } }
+  #search {
+    font: inherit; width: 100%; padding: 14px 16px; border: 0; border-bottom: 2px solid var(--ink);
+    background: var(--paper); color: var(--ink); border-radius: 0; outline: none;
+  }
+  #options { list-style: none; margin: 0; padding: 6px; max-height: min(320px, 50vh); overflow-y: auto; overscroll-behavior: contain; }
+  #options::-webkit-scrollbar { width: 8px; }
+  #options::-webkit-scrollbar-thumb { background: var(--line); }
+  #options li {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer;
+    padding: 12px 12px; font-family: var(--serif); font-size: 1.05rem; line-height: 1.25; border-left: 4px solid transparent;
+  }
+  #options li.active { background: #e8f5e6; border-left-color: var(--accent); }
+  #options li[aria-selected="true"] { font-weight: 700; }
+  #options li .tag { font-family: var(--sans); font-size: .65rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  #options li.empty { cursor: default; color: var(--muted); font-family: var(--sans); font-size: .9rem; }
+  #go { margin-top: 24px; }
+  #go:disabled { opacity: .4; cursor: not-allowed; transform: none; box-shadow: 4px 4px 0 var(--line); }
+
+  /* Painéis */
+  .panel { padding-top: 40px; }
+  .panel .kicker { color: var(--muted); margin: 0 0 6px; }
+  .panel h2 { font-family: var(--serif); font-size: 2.4rem; margin: 0 0 16px; letter-spacing: -.01em; line-height: 1.1; }
+  .panel p { color: var(--muted); line-height: 1.55; max-width: 38ch; }
+
+  .btn {
+    font: inherit; font-weight: 600; cursor: pointer; border: 2px solid var(--ink);
+    padding: 14px 28px; background: var(--ink); color: var(--paper); transition: transform .15s, background .15s, box-shadow .15s;
+    box-shadow: 4px 4px 0 var(--accent);
+  }
+  .btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--accent); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--accent); }
+  .link { all: unset; cursor: pointer; margin-left: 20px; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
+  .link:hover { color: var(--ink); }
+  .actions { margin-top: 28px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+  /* Resultado */
+  .reveal { margin: 8px 0 20px; overflow: hidden; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); padding: 22px 0; }
+  .reveal span {
+    display: block; font-family: var(--serif); font-weight: 700; font-size: clamp(2.8rem, 12vw, 4.4rem);
+    line-height: 1; color: var(--accent-text); letter-spacing: -.02em; animation: up .7s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes up { from { transform: translateY(105%); } }
+  .note { font-size: .9rem; }
+
+  #code, #code2 {
+    font: inherit; font-size: 1.6rem; letter-spacing: .5em; width: 9rem; padding: 10px 14px; margin-top: 8px;
+    border: 2px solid var(--ink); background: #fff; color: var(--ink); border-radius: 0; text-align: center;
+  }
+  #code:focus, #code2:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #code2 { margin-left: 8px; }
+  #code::placeholder, #code2::placeholder { letter-spacing: normal; font-size: 1rem; color: var(--muted); }
+  .err { color: #b3261e; min-height: 1.4em; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Troca de presentes</div>
+    <h1>Amigo Secreto</h1>
+    <p class="sub" id="sub">Escolha o seu nome para sortear.</p>
+  </header>
+
+  <section id="list" class="view">
+    <label id="lbl">Quem é você?</label>
+    <div class="combo" id="combo">
+      <button type="button" class="combo-btn" id="pick" aria-haspopup="listbox" aria-expanded="false">
+        <span id="pickLabel" class="ph">Selecione seu nome…</span>
+      </button>
+      <div class="combo-pop hidden" id="pop">
+        <input id="search" type="text" placeholder="Buscar nome…" autocomplete="off" aria-label="Buscar nome">
+        <ul id="options" role="listbox"></ul>
+      </div>
+    </div>
+    <button class="btn" id="go" disabled>Continuar</button>
+  </section>
+
+  <section id="confirm" class="panel view hidden">
+    <p class="kicker">Você é</p>
+    <h2 id="who"></h2>
+    <p id="codeHelp"></p>
+    <input id="code" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Código">
+    <input id="code2" class="hidden" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Repita">
+    <p class="err" id="err"></p>
+    <div class="actions">
+      <button class="btn" id="draw">Sortear</button>
+      <button class="link" id="back1">Não sou eu</button>
+    </div>
+  </section>
+
+  <section id="result" class="panel view hidden">
+    <p class="kicker">Seu amigo secreto é</p>
+    <div class="reveal"><span id="friend"></span></div>
+    <p class="note" id="again"></p>
+    <p class="note">Não conte para ninguém.</p>
+    <div class="actions">
+      <button class="btn" id="back2">Esconder e voltar</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let current = null;
+
+function show(which) {
+  for (const id of ['list', 'confirm', 'result']) {
+    const el = $(id);
+    const on = id === which;
+    el.classList.toggle('hidden', !on);
+    if (on) { el.style.animation = 'none'; el.offsetHeight; el.style.animation = ''; }
+  }
+  $('sub').classList.toggle('hidden', which !== 'list');
+}
+
+let creating = false, people = [], value = '', active = 0, shown = [];
+const norm = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+async function load() {
+  people = await (await fetch('/api/participants')).json();
+  setValue('');
+  closePop();
+  show('list');
+}
+
+function setValue(v) {
+  value = v;
+  $('pickLabel').textContent = v || 'Selecione seu nome…';
+  $('pickLabel').classList.toggle('ph', !v);
+  $('go').disabled = !v;
+}
+
+function renderOptions() {
+  const q = norm($('search').value.trim());
+  shown = people.filter((p) => norm(p.name).includes(q));
+  active = Math.max(0, shown.findIndex((p) => p.name === value));
+  const ul = $('options');
+  ul.innerHTML = '';
+  if (!shown.length) { ul.innerHTML = '<li class="empty">Nenhum nome encontrado</li>'; return; }
+  shown.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-selected', p.name === value);
+    if (i === active) li.classList.add('active');
+    li.innerHTML = '<span></span>' + (p.drawn ? '<span class="tag">já sorteou</span>' : '');
+    li.firstChild.textContent = p.name;
+    li.onmousemove = () => setActive(i, false);
+    li.onclick = () => choose(p.name);
+    ul.appendChild(li);
+  });
+}
+
+function setActive(i, scroll = true) {
+  const items = $('options').querySelectorAll('li:not(.empty)');
+  if (!items.length) return;
+  active = (i + items.length) % items.length;
+  items.forEach((el, k) => el.classList.toggle('active', k === active));
+  if (scroll) items[active].scrollIntoView({ block: 'nearest' });
+}
+
+function openPop() {
+  $('search').value = '';
+  renderOptions();
+  $('pop').classList.remove('hidden');
+  $('combo').classList.add('open');
+  $('pick').setAttribute('aria-expanded', 'true');
+  if (matchMedia('(hover: hover)').matches) $('search').focus(); // no celular, não abre o teclado
+  setActive(active);
+}
+function closePop() {
+  $('pop').classList.add('hidden');
+  $('combo').classList.remove('open');
+  $('pick').setAttribute('aria-expanded', 'false');
+}
+function choose(name) { setValue(name); closePop(); $('pick').focus(); }
+
+$('pick').onclick = () => ($('pop').classList.contains('hidden') ? openPop() : closePop());
+$('search').addEventListener('input', renderOptions);
+$('pop').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (shown[active]) choose(shown[active].name); }
+  else if (e.key === 'Escape') { closePop(); $('pick').focus(); }
+});
+$('pick').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' && $('pop').classList.contains('hidden')) { e.preventDefault(); openPop(); }
+});
+document.addEventListener('click', (e) => { if (!$('combo').contains(e.target)) closePop(); });
+
+$('go').onclick = () => {
+  current = value;
+  if (!current) return;
+  $('who').textContent = current;
+  creating = !people.find((p) => p.name === current).hasCode;
+  $('code').value = ''; $('code2').value = ''; $('err').textContent = '';
+  $('code2').classList.toggle('hidden', !creating);
+  $('draw').textContent = creating ? 'Criar código e sortear' : 'Sortear';
+  $('codeHelp').textContent = creating
+    ? 'Crie um código de 4 números. Anote: você vai precisar dele para rever o seu resultado depois. Confirme que mais ninguém está olhando a tela.'
+    : 'Digite o seu código pessoal. Confirme que mais ninguém está olhando a tela.';
+  show('confirm'); $('code').focus();
+};
+
+$('draw').onclick = async () => {
+  if (creating) {
+    if (!/^\d{4}$/.test($('code').value)) { $('err').textContent = 'O código precisa ter 4 números.'; return; }
+    if ($('code').value !== $('code2').value) { $('err').textContent = 'Os dois códigos não são iguais.'; return; }
+  }
+  const res = await fetch('/api/draw', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: current, code: $('code').value })
+  });
+  const data = await res.json();
+  if (!res.ok) { $('err').textContent = data.error; $('code').select(); return; }
+  $('code').value = ''; $('code2').value = '';
+  $('err').textContent = '';
+  $('friend').textContent = data.friend;
+  $('again').textContent = data.alreadyDrawn ? 'Você já tinha sorteado, este é o mesmo resultado de antes.' : '';
+  show('result');
+};
+
+for (const id of ['code', 'code2']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') $('draw').click(); });
+$('back1').onclick = load;
+$('back2').onclick = () => { $('friend').textContent = ''; load(); };
+load();
+</script>
+</body>
+</html>

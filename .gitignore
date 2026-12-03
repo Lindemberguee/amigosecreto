@@ -1,0 +1,7 @@
+# Dados do sorteio e segredos: nunca versionar
+state.json
+admin-senha.txt
+codigos.txt
+.env
+node_modules/
+*.zip

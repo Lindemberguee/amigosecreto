@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Amigo Secreto</title>
+<style>
+  :root {
+    --paper:#f4f7f2; --ink:#0a2a4d; --muted:#5f7186; --line:#d3dcd0; --card:#fff;
+    --accent:#14b10a; --accent-text:#0c8a06; --accent-soft:#e8f5e6; --blue:#0056a7; --danger:#b3261e; --danger-soft:#fbeceb;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; --sans:"Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--paper); color:var(--ink); font-family:var(--sans); -webkit-font-smoothing:antialiased; }
+  main { max-width:760px; margin:0 auto; padding:40px 20px 80px; }
+  .hidden { display:none !important; }
+
+  /* Cabeçalho */
+  header { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; border-bottom:2px solid var(--ink); padding-bottom:18px; margin-bottom:28px; }
+  .eyebrow { font-size:.72rem; letter-spacing:.18em; text-transform:uppercase; color:var(--accent-text); font-weight:700; }
+  h1 { font-family:var(--serif); font-size:clamp(2rem,7vw,2.8rem); line-height:1; margin:8px 0 0; letter-spacing:-.02em; }
+  .link { all:unset; cursor:pointer; color:var(--muted); font-size:.9rem; text-decoration:underline; text-underline-offset:4px; }
+  .link:hover { color:var(--ink); }
+
+  /* Botões e campos */
+  .btn { font:inherit; font-weight:600; cursor:pointer; border:2px solid var(--ink); padding:12px 22px; background:var(--ink); color:var(--paper);
+    box-shadow:4px 4px 0 var(--accent); transition:transform .15s, box-shadow .15s; }
+  .btn:hover { transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--accent); }
+  .btn:active { transform:translate(2px,2px); box-shadow:1px 1px 0 var(--accent); }
+  .btn.ghost { background:#fff; color:var(--ink); box-shadow:4px 4px 0 var(--line); }
+  .btn.ghost:hover { box-shadow:6px 6px 0 var(--line); }
+  .btn.danger { background:#fff; color:var(--danger); border-color:var(--danger); box-shadow:4px 4px 0 #f1c9c6; }
+  .btn.danger:hover { box-shadow:6px 6px 0 #f1c9c6; }
+  .btn.small { padding:9px 16px; font-size:.9rem; }
+  input.field { font:inherit; padding:13px 14px; border:2px solid var(--ink); background:#fff; color:var(--ink); border-radius:0; width:100%; }
+  input.field:focus { outline:3px solid var(--accent); outline-offset:2px; }
+  .err { color:var(--danger); min-height:1.4em; margin:10px 0 0; font-size:.92rem; }
+
+  /* Login */
+  .login { max-width:380px; margin:40px auto 0; }
+  .login h2 { font-family:var(--serif); font-size:1.8rem; margin:0 0 6px; }
+  .login p { color:var(--muted); margin:0 0 20px; }
+  .login .row { display:flex; gap:10px; }
+  .login .btn { white-space:nowrap; }
+
+  /* Cartões */
+  .card { background:var(--card); border:2px solid var(--ink); padding:22px; margin-bottom:20px; }
+  .card h3 { font-size:.72rem; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:0 0 14px; font-weight:700; }
+
+  /* Resumo */
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:12px; }
+  .stat { background:var(--card); border:2px solid var(--ink); padding:16px 14px; }
+  .stat b { display:block; font-family:var(--serif); font-size:2.2rem; line-height:1; }
+  .stat span { display:block; margin-top:8px; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .stat.hl b { color:var(--accent-text); }
+  .bar { height:10px; background:#fff; border:2px solid var(--ink); margin-bottom:24px; }
+  .bar i { display:block; height:100%; background:var(--accent); width:0; transition:width .5s cubic-bezier(.2,.8,.2,1); }
+  @media (max-width:560px) { .stats { grid-template-columns:repeat(2,1fr); } }
+
+  /* Dropdown */
+  .combo { position:relative; }
+  .combo-btn { font:inherit; font-family:var(--serif); font-size:1.1rem; width:100%; text-align:left; cursor:pointer; padding:15px 50px 15px 16px;
+    border:2px solid var(--ink); background:#fff; color:var(--ink); border-radius:0; position:relative; box-shadow:4px 4px 0 var(--line); transition:box-shadow .15s; }
+  .combo-btn:hover, .combo.open .combo-btn { box-shadow:4px 4px 0 var(--accent); }
+  .combo-btn:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .combo-btn .ph { color:var(--muted); }
+  .combo-btn::after { content:""; position:absolute; right:18px; top:50%; width:9px; height:9px; margin-top:-7px; border-right:2px solid var(--ink); border-bottom:2px solid var(--ink); transform:rotate(45deg); transition:transform .2s, margin .2s; }
+  .combo.open .combo-btn::after { transform:rotate(225deg); margin-top:-2px; }
+  .combo-pop { position:absolute; z-index:10; left:0; right:0; top:calc(100% + 8px); background:#fff; border:2px solid var(--ink); box-shadow:6px 6px 0 var(--ink); animation:pop .16s ease both; }
+  @keyframes pop { from { opacity:0; transform:translateY(-6px); } }
+  #search { font:inherit; width:100%; padding:14px 16px; border:0; border-bottom:2px solid var(--ink); background:var(--paper); color:var(--ink); border-radius:0; outline:none; }
+  #options { list-style:none; margin:0; padding:6px; max-height:min(320px,50vh); overflow-y:auto; overscroll-behavior:contain; }
+  #options::-webkit-scrollbar { width:8px; } #options::-webkit-scrollbar-thumb { background:var(--line); }
+  #options li { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; padding:12px; font-family:var(--serif); font-size:1.02rem; line-height:1.25; border-left:4px solid transparent; }
+  #options li.active { background:var(--accent-soft); border-left-color:var(--accent); }
+  #options li[aria-selected="true"] { font-weight:700; }
+  #options li.empty { cursor:default; color:var(--muted); font-family:var(--sans); font-size:.9rem; }
+  .dot { width:9px; height:9px; border-radius:50%; flex:none; background:var(--line); }
+  .dot.done { background:var(--accent); }
+
+  /* Detalhe da pessoa */
+  .person { margin-top:20px; padding-top:20px; border-top:1px solid var(--line); animation:in .3s ease both; }
+  @keyframes in { from { opacity:0; transform:translateY(6px); } }
+  .person-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .person-name { font-family:var(--serif); font-size:1.5rem; line-height:1.15; }
+  .badge { font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; font-weight:700; padding:6px 10px; border:2px solid var(--line); color:var(--muted); white-space:nowrap; }
+  .badge.ok { border-color:var(--accent); background:var(--accent-soft); color:var(--accent-text); }
+  .codebox { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-top:18px; padding:18px; background:var(--paper); border:2px dashed var(--line); }
+  .codebox small { display:block; font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .code { font-variant-numeric:tabular-nums; font-size:2.4rem; font-weight:700; letter-spacing:.3em; line-height:1; }
+  .code.none { font-size:1rem; font-weight:400; letter-spacing:0; color:var(--muted); }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; }
+
+  /* Pendentes */
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { font:inherit; font-size:.88rem; cursor:pointer; padding:7px 12px; border:2px solid var(--line); background:#fff; color:var(--ink); transition:border-color .15s, background .15s; }
+  .chip:hover { border-color:var(--accent); background:var(--accent-soft); }
+  .empty-note { color:var(--muted); margin:0; }
+
+  /* Adicionar */
+  .add { display:flex; gap:10px; flex-wrap:wrap; }
+  .add input { flex:1; min-width:220px; }
+
+  /* Zona de perigo */
+  .card.dz { border-color:var(--danger); background:var(--danger-soft); }
+  .card.dz h3 { color:var(--danger); }
+  .dz-row { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .dz-row p { margin:0; color:var(--muted); max-width:42ch; line-height:1.5; font-size:.95rem; }
+
+  /* Aviso (toast) */
+  #toast { position:fixed; left:50%; bottom:28px; transform:translate(-50%, 20px); background:var(--ink); color:#fff; padding:12px 20px; font-size:.92rem;
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:50; border-left:5px solid var(--accent); max-width:90vw; }
+  #toast.show { opacity:1; transform:translate(-50%, 0); }
+  #toast.bad { border-left-color:#ff6b61; }
+
+  /* Janela de confirmação */
+  dialog { border:2px solid var(--ink); padding:26px; max-width:420px; width:calc(100% - 40px); background:#fff; color:var(--ink); box-shadow:8px 8px 0 var(--ink); }
+  dialog::backdrop { background:rgba(10,42,77,.45); }
+  dialog h4 { font-family:var(--serif); font-size:1.5rem; margin:0 0 10px; }
+  dialog p { margin:0 0 22px; color:var(--muted); line-height:1.5; }
+  dialog .actions { justify-content:flex-end; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="eyebrow">Área restrita</div>
+      <h1>Painel admin</h1>
+    </div>
+    <button class="link hidden" id="logout">Sair</button>
+  </header>
+
+  <!-- Login -->
+  <section id="login" class="login">
+    <h2>Entrar</h2>
+    <p>Digite a senha do administrador.</p>
+    <div class="row">
+      <input id="pw" class="field" type="password" placeholder="Senha" autocomplete="off">
+      <button class="btn" id="go">Entrar</button>
+    </div>
+    <p class="err" id="err"></p>
+  </section>
+
+  <!-- Painel -->
+  <section id="panel" class="hidden">
+    <div class="stats">
+      <div class="stat"><b id="sTotal">0</b><span>Participantes</span></div>
+      <div class="stat hl"><b id="sDrawn">0</b><span>Já sortearam</span></div>
+      <div class="stat"><b id="sPending">0</b><span>Faltam</span></div>
+      <div class="stat"><b id="sCodes">0</b><span>Criaram código</span></div>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+
+    <div class="card">
+      <h3>Gerenciar participante</h3>
+      <div class="combo" id="combo">
+        <button type="button" class="combo-btn" id="pick" aria-haspopup="listbox" aria-expanded="false">
+          <span id="pickLabel" class="ph">Selecione um nome…</span>
+        </button>
+        <div class="combo-pop hidden" id="pop">
+          <input id="search" type="text" placeholder="Buscar nome…" autocomplete="off" aria-label="Buscar nome">
+          <ul id="options" role="listbox"></ul>
+        </div>
+      </div>
+
+      <div class="person hidden" id="person">
+        <div class="person-head">
+          <div class="person-name" id="pName"></div>
+          <span class="badge" id="pBadge"></span>
+        </div>
+        <div class="codebox">
+          <div>
+            <small>Código pessoal</small>
+            <div class="code" id="pCode"></div>
+          </div>
+          <div class="actions">
+            <button class="btn small ghost" id="copy">Copiar</button>
+            <button class="btn small" id="newCode">Gerar novo código</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Ainda não sortearam</h3>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="card">
+      <h3>Adicionar pessoa</h3>
+      <div class="add">
+        <input id="newName" class="field" placeholder="Nome completo" autocomplete="off">
+        <button class="btn" id="addBtn">Adicionar</button>
+      </div>
+      <p class="err" id="msg"></p>
+    </div>
+
+    <div class="card dz">
+      <h3>Zona de perigo</h3>
+      <div class="dz-row">
+        <p>Apaga o sorteio e todos os códigos. Todos voltam a poder sortear de novo.</p>
+        <button class="btn danger" id="resetAll">Recomeçar tudo</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" role="status"></div>
+<dialog id="dlg">
+  <h4 id="dTitle"></h4>
+  <p id="dText"></p>
+  <div class="actions">
+    <button class="btn small ghost" id="dNo">Cancelar</button>
+    <button class="btn small" id="dYes">Confirmar</button>
+  </div>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const norm = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+let rows = [], pw = '', selected = '', active = 0, shown = [];
+
+/* ---------- Avisos e confirmação ---------- */
+let toastTimer;
+function toast(msg, bad = false) {
+  const t = $('toast');
+  t.textContent = msg; t.classList.toggle('bad', bad); t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function ask(title, text, yes = 'Confirmar', danger = false) {
+  $('dTitle').textContent = title; $('dText').textContent = text;
+  $('dYes').textContent = yes; $('dYes').classList.toggle('danger', danger);
+  const d = $('dlg'); d.showModal();
+  return new Promise((resolve) => {
+    const done = (v) => { d.close(); $('dYes').onclick = $('dNo').onclick = d.oncancel = null; resolve(v); };
+    $('dYes').onclick = () => done(true);
+    $('dNo').onclick = () => done(false);
+    d.oncancel = (e) => { e.preventDefault(); done(false); };
+  });
+}
+
+/* ---------- API ---------- */
+async function call(extra) {
+  const res = await fetch('/api/admin/codes', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: pw, ...extra })
+  });
+  const data = await res.json();
+  return { ok: res.ok, data };
+}
+async function act(extra, okMsg) {
+  const { ok, data } = await call(extra);
+  if (!ok) { toast(data.error || 'Erro', true); $('msg').textContent = data.error || ''; return false; }
+  $('msg').textContent = '';
+  rows = data; renderAll();
+  if (okMsg) toast(okMsg);
+  return true;
+}
+
+/* ---------- Renderização ---------- */
+function renderAll() {
+  const total = rows.length, drawn = rows.filter((r) => r.drawn).length, codes = rows.filter((r) => r.code).length;
+  $('sTotal').textContent = total; $('sDrawn').textContent = drawn;
+  $('sPending').textContent = total - drawn; $('sCodes').textContent = codes;
+  $('bar').style.width = (total ? (drawn / total) * 100 : 0) + '%';
+
+  // pendentes
+  const chips = $('chips'); chips.innerHTML = '';
+  const pending = rows.filter((r) => !r.drawn);
+  if (!pending.length) chips.innerHTML = '<p class="empty-note">Todo mundo já sorteou.</p>';
+  pending.forEach((r) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = r.name; b.title = 'Ver detalhes';
+    b.onclick = () => { choose(r.name); $('person').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    chips.appendChild(b);
+  });
+
+  if (selected && !rows.some((r) => r.name === selected)) selected = '';
+  renderPerson();
+}
+
+function renderPerson() {
+  const r = rows.find((x) => x.name === selected);
+  $('pickLabel').textContent = r ? r.name : 'Selecione um nome…';
+  $('pickLabel').classList.toggle('ph', !r);
+  $('person').classList.toggle('hidden', !r);
+  if (!r) return;
+  $('pName').textContent = r.name;
+  $('pBadge').textContent = r.drawn ? 'Já sorteou' : 'Ainda não sorteou';
+  $('pBadge').classList.toggle('ok', r.drawn);
+  const c = $('pCode');
+  c.textContent = r.code || 'Ainda não criou um código';
+  c.classList.toggle('none', !r.code);
+  $('copy').classList.toggle('hidden', !r.code);
+  $('newCode').textContent = r.code ? 'Gerar novo código' : 'Definir código';
+}
+
+/* ---------- Dropdown ---------- */
+function renderOptions() {
+  const q = norm($('search').value.trim());
+  shown = rows.filter((r) => norm(r.name).includes(q));
+  active = Math.max(0, shown.findIndex((r) => r.name === selected));
+  const ul = $('options'); ul.innerHTML = '';
+  if (!shown.length) { ul.innerHTML = '<li class="empty">Nenhum nome encontrado</li>'; return; }
+  shown.forEach((r, i) => {
+    const li = document.createElement('li');
+    li.setAttribute('role', 'option'); li.setAttribute('aria-selected', r.name === selected);
+    if (i === active) li.classList.add('active');
+    li.innerHTML = '<span></span><i class="dot' + (r.drawn ? ' done' : '') + '" title="' + (r.drawn ? 'Já sorteou' : 'Ainda não sorteou') + '"></i>';
+    li.firstChild.textContent = r.name;
+    li.onmousemove = () => setActive(i, false);
+    li.onclick = () => choose(r.name);
+    ul.appendChild(li);
+  });
+}
+function setActive(i, scroll = true) {
+  const items = $('options').querySelectorAll('li:not(.empty)');
+  if (!items.length) return;
+  active = (i + items.length) % items.length;
+  items.forEach((el, k) => el.classList.toggle('active', k === active));
+  if (scroll) items[active].scrollIntoView({ block: 'nearest' });
+}
+function openPop() {
+  $('search').value = ''; renderOptions();
+  $('pop').classList.remove('hidden'); $('combo').classList.add('open'); $('pick').setAttribute('aria-expanded', 'true');
+  if (matchMedia('(hover: hover)').matches) $('search').focus();
+  setActive(active);
+}
+function closePop() { $('pop').classList.add('hidden'); $('combo').classList.remove('open'); $('pick').setAttribute('aria-expanded', 'false'); }
+function choose(name) { selected = name; closePop(); renderPerson(); }
+
+$('pick').onclick = () => ($('pop').classList.contains('hidden') ? openPop() : closePop());
+$('search').addEventListener('input', renderOptions);
+$('pop').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (shown[active]) { choose(shown[active].name); $('pick').focus(); } }
+  else if (e.key === 'Escape') { closePop(); $('pick').focus(); }
+});
+$('pick').addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' && $('pop').classList.contains('hidden')) { e.preventDefault(); openPop(); } });
+document.addEventListener('click', (e) => { if (!$('combo').contains(e.target)) closePop(); });
+
+/* ---------- Ações ---------- */
+$('copy').onclick = async () => {
+  const r = rows.find((x) => x.name === selected);
+  try { await navigator.clipboard.writeText(r.code); toast('Código copiado'); } catch { toast('Não foi possível copiar', true); }
+};
+$('newCode').onclick = async () => {
+  const r = rows.find((x) => x.name === selected);
+  const ok = await ask(r.code ? 'Gerar novo código?' : 'Definir um código?',
+    r.code ? 'O código atual de ' + r.name + ' deixa de funcionar. Você passa o novo para a pessoa em particular.'
+           : 'Gera um código para ' + r.name + ' agora. Depois disso ela só entra com esse código.', 'Gerar');
+  if (ok) await act({ reset: r.name }, 'Novo código gerado');
+};
+$('addBtn').onclick = async () => {
+  const name = $('newName').value.trim();
+  if (!name) { $('msg').textContent = 'Digite um nome.'; return; }
+  if (await act({ add: name })) {
+    selected = name.replace(/\s+/g, ' ').toLocaleUpperCase('pt-BR');
+    $('newName').value = ''; renderPerson(); toast('Pessoa adicionada');
+  }
+};
+$('newName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('addBtn').click(); });
+$('resetAll').onclick = async () => {
+  if (!(await ask('Recomeçar tudo?', 'O sorteio atual e todos os códigos serão apagados. Todos terão que sortear e criar o código de novo.', 'Continuar', true))) return;
+  if (!(await ask('Tem certeza?', 'Isso não pode ser desfeito.', 'Sim, recomeçar', true))) return;
+  selected = '';
+  await act({ resetAll: true }, 'Tudo recomeçado');
+};
+
+/* ---------- Login ---------- */
+async function login() {
+  const typed = $('pw').value;
+  pw = typed;
+  const { ok, data } = await call({});
+  if (!ok) { pw = ''; $('err').textContent = data.error; return; }
+  rows = data; $('pw').value = ''; $('err').textContent = '';
+  $('login').classList.add('hidden'); $('panel').classList.remove('hidden'); $('logout').classList.remove('hidden');
+  renderAll();
+}
+$('go').onclick = login;
+$('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
+$('logout').onclick = () => { pw = ''; rows = []; selected = ''; $('panel').classList.add('hidden'); $('logout').classList.add('hidden'); $('login').classList.remove('hidden'); $('pw').focus(); };
+</script>
+</body>
+</html>
